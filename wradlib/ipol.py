@@ -554,7 +554,9 @@ def get_mapping(src, trg, src_coords=None, trg_coords=None, **kwargs):
 def _call_inverse_distance_weighting(
     vals, ix, dists, idw_p=2.0, remove_missing=False, maxdist=None, **kwargs
 ):
+    valid = (ix < len(vals)) & np.isfinite(dists)
     weights = 1.0 / dists**idw_p
+    weights[~valid] = 0
 
     # if maxdist isn't given, take the maximum distance
     if maxdist is not None:
@@ -567,13 +569,14 @@ def _call_inverse_distance_weighting(
     # shape handling (time, ensemble etc)
     wshape = weights.shape
     weights = weights.reshape(wshape + ((vals.ndim - 1) * (1,)))
+    valid_bc = valid.reshape(wshape + ((vals.ndim - 1) * (1,)))
 
-    # expand vals to trg grid
-    trgvals = vals[ix]
+    # expand vals to trg grid, masking scipy distance_upper_bound sentinels
+    trgvals = np.where(valid_bc, vals[np.where(valid, ix, 0)], 0.0)
 
     # nan handling
     if remove_missing:
-        isnan = np.isnan(trgvals)
+        isnan = np.isnan(trgvals) | ~valid_bc
         weights = np.broadcast_to(weights, isnan.shape)
         masked_weights = np.ma.array(weights, mask=isnan)
 
