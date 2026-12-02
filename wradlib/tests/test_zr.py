@@ -225,6 +225,17 @@ def test_z_to_r_enhanced(zr_data):
     np.testing.assert_array_almost_equal(rr, res_rr2, decimal=6)
 
 
+def test_z_to_r_enhanced_cartesian():
+    dbz = np.full((4, 4), 10.0)
+    dbz[0, 1] = 20.0
+    _, si = zr.z_to_r_enhanced(trafo.idecibel(dbz), polar=False)
+    # corner: 2 + 2 differences, edge: 4 + 3, inner: 6 + 6
+    np.testing.assert_allclose(si[0, 0], 20.0 / 4)
+    np.testing.assert_allclose(si[0, 1], 30.0 / 7)
+    np.testing.assert_allclose(si[1, 1], 30.0 / 12)
+    np.testing.assert_allclose(si[3, 3], 0.0)
+
+
 def test_z_to_r_enhanced_xarray(zr_data):
     arr = zr_data.img_arr.copy(deep=True)
     res_rr, res_si = arr.wrl.trafo.idecibel().wrl.zr.z_to_r_enhanced(polar=True)
