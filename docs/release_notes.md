@@ -13,6 +13,7 @@ You can install the latest {{wradlib}} release from PyPI via ``$ python -m pip i
 * FIX: prob_round returns 0 for 0 and no longer modifies its input ({pull}`811`) by {at}`syahra712`
 * NEW: Steiner algorithm to identify convective precipitation ({pull}`813`) by {at}`egouden`
 * ENH: publish prob_round with enhanced readability and tests ({pull}`812`) by {at}`egouden`
+* FIX: shower index at the corners of cartesian grids in {func}`wradlib.zr.z_to_r_enhanced` ({pull}`816`) by {at}`rmz-oz`
 
 ## Version 2.9.8
 
