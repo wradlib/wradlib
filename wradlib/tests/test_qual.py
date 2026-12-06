@@ -110,6 +110,13 @@ def test_cum_beam_block_frac(bb_data):
     assert np.allclose(cbb, bb_data.sample_cbb)
 
 
+def test_cum_beam_block_frac_all_nan_beam():
+    pbb = np.array([[0.1, 0.5, 0.2], [np.nan, np.nan, np.nan]])
+    cbb = qual.cum_beam_block_frac(pbb)
+    np.testing.assert_allclose(cbb[0], [0.1, 0.5, 0.5])
+    assert np.isnan(cbb[1]).all()
+
+
 def test_estimate_snr_numpy():
     dbz = np.array([20.0, 30.0, 40.0])
     rng = np.array([1000.0, 10000.0, 50000.0])  # m

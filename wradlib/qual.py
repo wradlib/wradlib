@@ -244,7 +244,8 @@ def cum_beam_block_frac(pbb):
     """
 
     # This is the index of the maximum PBB along each beam
-    maxindex = np.nanargmax(pbb, axis=1)
+    # NaN is treated as -inf so that all-NaN beams do not raise (they stay NaN)
+    maxindex = np.argmax(np.where(np.isnan(pbb), -np.inf, pbb), axis=1)
     cbb = np.copy(pbb)
 
     # Iterate over all beams
