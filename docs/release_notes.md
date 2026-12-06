@@ -13,6 +13,7 @@ You can install the latest {{wradlib}} release from PyPI via ``$ python -m pip i
 * FIX: prob_round returns 0 for 0 and no longer modifies its input ({pull}`811`) by {at}`syahra712`
 * NEW: Steiner algorithm to identify convective precipitation ({pull}`813`) by {at}`egouden`
 * ENH: publish prob_round with enhanced readability and tests ({pull}`812`) by {at}`egouden`
+* FIX: {func}`wradlib.qual.cum_beam_block_frac` no longer raises for beams that are all NaN ({issue}`817`)
 
 ## Version 2.9.8
 
