@@ -7,6 +7,7 @@ from dataclasses import dataclass
 
 import numpy as np
 import pytest
+from shapely import normalize
 from shapely.geometry import Polygon
 
 from wradlib import georef, io, zonalstats
@@ -26,7 +27,9 @@ np.set_printoptions(
 
 
 def assert_polygon_equal(actual, expected):
-    assert Polygon(actual).equals(Polygon(expected))
+    actual = normalize(Polygon(actual))
+    expected = normalize(Polygon(expected))
+    assert actual.equals_exact(expected, tolerance=1e-6)
 
 
 @pytest.fixture
