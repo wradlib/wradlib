@@ -7,7 +7,6 @@ from dataclasses import dataclass
 
 import numpy as np
 import pytest
-from shapely import normalize
 from shapely.geometry import Polygon
 
 from wradlib import georef, io, zonalstats
@@ -161,10 +160,15 @@ def test_ZonalDataBase_srs(data_base):
 def test_ZonalDataBase_isecs(data_base):
     # todo: Normalize Polygons before comparison.
     zdb = zonalstats.ZonalDataBase(data_base.src, trg=data_base.trg, crs=data_base.crs)
-    for actual_target, expected_target in zip(zdb.isecs, data_base.dst):
+    actual_isecs = zdb.isecs
+    assert len(actual_isecs) == len(data_base.dst)
+
+    for i, actual_target in enumerate(actual_isecs):
+        expected_target = data_base.dst[i]
         assert len(actual_target) == len(expected_target)
-        for actual_poly, expected_poly in zip(actual_target, expected_target):
-            assert_polygon_equal(actual_poly, expected_poly)
+
+        for k, actual_poly in enumerate(actual_target):
+            assert_polygon_equal(actual_poly, expected_target[k])
 
 
 @requires_geos
@@ -178,9 +182,6 @@ def test_ZonalDataBase_get_isec(data_base):
     actual_box6 = zdb.get_isec(1)
     assert len(actual_box6) == 1
     assert_polygon_equal(actual_box6[0], data_base.box6)
-
-    #np.testing.assert_equal(zdb.get_isec(0), [data_base.box5])
-    #np.testing.assert_equal(zdb.get_isec(1), [data_base.box6])
 
 
 @requires_geos
