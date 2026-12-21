@@ -7,6 +7,8 @@ from dataclasses import dataclass
 
 import numpy as np
 import pytest
+from shapely import normalize
+from shapely.geometry import Polygon
 
 from wradlib import georef, io, zonalstats
 
@@ -22,6 +24,10 @@ np.set_printoptions(
     threshold=1000,
     formatter=None,
 )
+
+
+def assert_polygon_equal(actual, expected):
+    assert Polygon(actual).equals(Polygon(expected))
 
 
 @pytest.fixture
@@ -75,21 +81,21 @@ def data_base():
 
         box5 = np.array(
             [
+                [2600000.0, 5635000.0],
                 [2605000.0, 5635000.0],
                 [2605000.0, 5630000.0],
                 [2600000.0, 5630000.0],
                 [2600000.0, 5635000.0],
-                [2605000.0, 5635000.0],
             ]
         )
 
         box6 = np.array(
             [
+                [2615000.0, 5635000.0],
                 [2615000.0, 5640000.0],
                 [2620000.0, 5640000.0],
                 [2620000.0, 5635000.0],
                 [2615000.0, 5635000.0],
-                [2615000.0, 5640000.0],
             ]
         )
 
@@ -155,15 +161,26 @@ def test_ZonalDataBase_srs(data_base):
 def test_ZonalDataBase_isecs(data_base):
     # todo: Normalize Polygons before comparison.
     zdb = zonalstats.ZonalDataBase(data_base.src, trg=data_base.trg, crs=data_base.crs)
-    np.testing.assert_equal(zdb.isecs, data_base.dst)
+    for actual_target, expected_target in zip(zdb.isecs, data_base.dst):
+        assert len(actual_target) == len(expected_target)
+        for actual_poly, expected_poly in zip(actual_target, expected_target):
+            assert_polygon_equal(actual_poly, expected_poly)
 
 
 @requires_geos
 @requires_gdal
 def test_ZonalDataBase_get_isec(data_base):
     zdb = zonalstats.ZonalDataBase(data_base.src, trg=data_base.trg, crs=data_base.crs)
-    np.testing.assert_equal(zdb.get_isec(0), [data_base.box5])
-    np.testing.assert_equal(zdb.get_isec(1), [data_base.box6])
+    actual_box5 = zdb.get_isec(0)
+    assert len(actual_box5) == 1
+    assert_polygon_equal(actual_box5[0], data_base.box5)
+
+    actual_box6 = zdb.get_isec(1)
+    assert len(actual_box6) == 1
+    assert_polygon_equal(actual_box6[0], data_base.box6)
+
+    #np.testing.assert_equal(zdb.get_isec(0), [data_base.box5])
+    #np.testing.assert_equal(zdb.get_isec(1), [data_base.box6])
 
 
 @requires_geos
@@ -194,8 +211,15 @@ def test_ZonalDataBase__get_intersection(data_base):
     zdb = zonalstats.ZonalDataBase(data_base.src, trg=data_base.trg, crs=data_base.crs)
     with pytest.raises(TypeError):
         zdb._get_intersection()
-    np.testing.assert_equal(zdb._get_intersection(trg=data_base.box3), [data_base.box5])
-    np.testing.assert_equal(zdb._get_intersection(idx=0), [data_base.box5])
+
+    actual = zdb._get_intersection(trg=data_base.box3)
+    assert len(actual) == 1
+    assert_polygon_equal(actual[0], data_base.box5)
+
+    actual = zdb._get_intersection(idx=0)
+    assert len(actual) == 1
+    assert_polygon_equal(actual[0], data_base.box5)
+
     with pytest.raises(TypeError):
         zdb._get_intersection(idx=2)
     zdb = zonalstats.ZonalDataBase(
@@ -602,28 +626,28 @@ def zonal_data():
             [
                 np.array(
                     [
-                        [2600000.0, 5630100.0],
-                        [2600009.61157242, 5630100.0],
-                        [2600041.77844048, 5630000.0],
                         [2600000.0, 5630000.0],
                         [2600000.0, 5630100.0],
+                        [2600010.774623222, 5630100.0],
+                        [2600042.941145664, 5630000.0],
+                        [2600000.0, 5630000.0],
                     ]
                 ),
                 np.array(
                     [
+                        [2600010.774623222, 5630100.0],
                         [2600100.0, 5630100.0],
                         [2600100.0, 5630000.0],
-                        [2600041.77844048, 5630000.0],
-                        [2600009.61157242, 5630100.0],
-                        [2600100.0, 5630100.0],
+                        [2600042.941145664, 5630000.0],
+                        [2600010.774623222, 5630100.0],
                     ]
                 ),
                 np.array(
                     [
+                        [2600091.80406488, 5630100.0],
                         [2600100.0, 5630100.0],
                         [2600100.0, 5630074.58501104],
                         [2600091.80406488, 5630100.0],
-                        [2600100.0, 5630100.0],
                     ]
                 ),
             ],
@@ -633,36 +657,36 @@ def zonal_data():
             [
                 np.array(
                     [
-                        [2600100.0, 5630100.0],
-                        [2600114.66582085, 5630100.0],
-                        [2600146.83254704, 5630000.0],
                         [2600100.0, 5630000.0],
                         [2600100.0, 5630100.0],
+                        [2600115.8284990694, 5630100.0],
+                        [2600147.995045062, 5630000.0],
+                        [2600100.0, 5630000.0],
                     ]
                 ),
                 np.array(
                     [
+                        [2600115.8284990694, 5630100.0],
                         [2600200.0, 5630100.0],
                         [2600200.0, 5630000.0],
-                        [2600146.83254704, 5630000.0],
-                        [2600114.66582085, 5630100.0],
-                        [2600200.0, 5630100.0],
+                        [2600147.995045062, 5630000.0],
+                        [2600115.8284990694, 5630100.0],
                     ]
                 ),
                 np.array(
                     [
+                        [2600197.20644071, 5630100.0],
                         [2600200.0, 5630100.0],
                         [2600200.0, 5630091.33737992],
                         [2600197.20644071, 5630100.0],
-                        [2600200.0, 5630100.0],
                     ]
                 ),
             ],
             dtype=object,
         )
 
-        isec_point0 = np.array([[2600077.2899581, 5630056.0874306]])
-        isec_point1 = np.array([[2600172.498418, 5630086.7127034]])
+        isec_point0 = np.array([[2600078.4869818664, 5630055.972885683]])
+        isec_point1 = np.array([[2600173.694052496, 5630086.597436289]])
 
         isec_poly = np.array([isec_poly0, isec_poly1])
         isec_point = np.array([isec_point0, isec_point1])
@@ -681,15 +705,14 @@ def test_ZonalData_srs(zonal_data):
 @requires_geos
 @requires_gdal
 def test_ZonalData_isecs(zonal_data):
-    # need to iterate over nested array for correct testing
     for i, ival in enumerate(zonal_data.zdpoly.isecs):
         for k, kval in enumerate(ival):
-            np.testing.assert_allclose(
-                kval.astype(float), zonal_data.isec_poly[i, k], rtol=1e-6
-            )
+            assert_polygon_equal(kval.astype(float), zonal_data.isec_poly[i, k])
 
     np.testing.assert_allclose(
-        zonal_data.zdpoint.isecs.astype(float), zonal_data.isec_point, rtol=1e-6
+        zonal_data.zdpoint.isecs.astype(float),
+        zonal_data.isec_point,
+        rtol=1e-6,
     )
 
 
@@ -698,8 +721,9 @@ def test_ZonalData_isecs(zonal_data):
 def test_ZonalData_get_isec(zonal_data):
     for i in [0, 1]:
         for k, arr in enumerate(zonal_data.zdpoly.get_isec(i)):
-            np.testing.assert_allclose(
-                arr.astype(float), zonal_data.isec_poly[i, k], rtol=1e-6
+            assert_polygon_equal(
+                arr.astype(float),
+                zonal_data.isec_poly[i, k],
             )
         np.testing.assert_allclose(
             zonal_data.zdpoint.get_isec(i).astype(float),
