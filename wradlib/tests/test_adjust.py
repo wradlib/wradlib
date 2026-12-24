@@ -248,6 +248,34 @@ def test_GageOnly_1(adjust_data):
     assert np.allclose(res, shouldbe)
 
 
+def test_xvalidate():
+    raw_x, raw_y = np.meshgrid(np.arange(5.0), np.arange(5.0))
+    raw_coords = np.vstack((raw_x.ravel(), raw_y.ravel())).T
+    raw = np.arange(1.0, 26.0)
+    ix = np.array([0, 4, 7, 12, 17, 20, 24])
+    obs_coords = raw_coords[ix]
+    kwargs = dict(nnear_raws=1, mingages=3)
+
+    # radar is off by the same factor at all gauges
+    obs = 2.0 * raw[ix]
+    adj = adjust.AdjustMultiply(obs_coords, raw_coords, **kwargs)
+    np.testing.assert_allclose(adj.xvalidate(obs, raw)[1], obs)
+    adj = adjust.AdjustMFB(
+        obs_coords, raw_coords, mfb_args=dict(method="mean"), **kwargs
+    )
+    np.testing.assert_allclose(adj.xvalidate(obs, raw)[1], obs)
+    adj = adjust.AdjustNone(obs_coords, raw_coords, **kwargs)
+    np.testing.assert_allclose(adj.xvalidate(obs, raw)[1], raw[ix])
+    for cls in [adjust.AdjustMixed, adjust.GageOnly]:
+        adj = cls(obs_coords, raw_coords, **kwargs)
+        assert np.isfinite(adj.xvalidate(obs, raw)[1]).all()
+
+    # radar is off by the same offset at all gauges
+    obs = raw[ix] + 1.0
+    adj = adjust.AdjustAdd(obs_coords, raw_coords, **kwargs)
+    np.testing.assert_allclose(adj.xvalidate(obs, raw)[1], obs)
+
+
 def test__get_statfunc():
     adjust._get_statfunc("median")
     adjust._get_statfunc("best")
