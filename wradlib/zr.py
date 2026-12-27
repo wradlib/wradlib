@@ -262,25 +262,29 @@ def z_to_r_enhanced(z, *, polar=True, shower=True):
     diffy = np.abs(np.diff(z0, n=1, axis=-2))
     xkernel = np.ones((1, 3, 2))
     ykernel = np.ones((1, 2, 3))
-    resx = signal.convolve(diffx, xkernel, mode="full", method="direct")[
-        :, x_ymin:x_ymax, x_xmin:x_xmax
-    ]
-    resy = signal.convolve(diffy, ykernel, mode="full", method="direct")[
-        :, y_ymin:y_ymax, y_xmin:y_xmax
-    ]
-    si = resx + resy
 
-    # edge cases divide by 7, everything else divide by 12
-    if polar:
-        si[:, :, 0] /= 7.0
-        si[:, :, -1] /= 7.0
-        si[:, :, 1:-1] /= 12.0
-    else:
-        si[:, 1:-1, 1:-1] /= 12.0
-        si[:, 1:-1, [0, -1]] /= 7.0
-        si[:, [0, -1], 1:-1] /= 7.0
-        # corners only have 4 differences
-        si[:, [0, 0, -1, -1], [0, -1, 0, -1]] /= 4.0
+    def neighbour_sum(dx, dy):
+        resx = signal.convolve(dx, xkernel, mode="full", method="direct")[
+            :, x_ymin:x_ymax, x_xmin:x_xmax
+        ]
+        resy = signal.convolve(dy, ykernel, mode="full", method="direct")[
+            :, y_ymin:y_ymax, y_xmin:y_xmax
+        ]
+        return resx + resy
+
+    # mean over the available differences, 12 for inner pixels,
+    # less at the edges and next to missing data
+    count = neighbour_sum(
+        (~np.isnan(diffx)).astype(float), (~np.isnan(diffy)).astype(float)
+    )
+    count[count == 0] = np.nan
+    si = (
+        neighbour_sum(
+            np.where(np.isnan(diffx), 0.0, diffx), np.where(np.isnan(diffy), 0.0, diffy)
+        )
+        / count
+    )
+    si[np.isnan(z)] = np.nan
 
     rr = np.zeros(z.shape)
     z0_ = z0[:, y_ymin:y_ymax, :]
@@ -290,9 +294,10 @@ def z_to_r_enhanced(z, *, polar=True, shower=True):
     bt3644 = (z0_ >= 36.5) & (z0_ <= 44.0)
     si[bt3644] = -1.0
     si[gt44] = -1.0
-    mn75h = (si > 7.5) & (si < 36.5)
     mn35 = (si > -1) & (si < 3.5)
     mn75l = (si >= 3.5) & (si <= 7.5)
+    # everything else, including pixels without any available neighbour
+    mn75h = ~(si <= 7.5)
 
     # calculate rainrates according DWD
     rr[mn75l] = z_to_r(z[mn75l], a=200.0, b=1.6)
