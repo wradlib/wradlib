@@ -19,6 +19,7 @@ You can install the latest {{wradlib}} release from PyPI via ``$ python -m pip i
 * FIX: prob_round returns 0 for 0 and no longer modifies its input ({pull}`811`) by {at}`syahra712`
 * ENH: publish prob_round with enhanced readability and tests ({pull}`812`) by {at}`egouden`
 * FIX: update expected polygon rings and compare intersections independently of GEOS-specific ring ordering. Normalize polygons before comparison. See [Shapely issue #1254](https://github.com/shapely/shapely/issues/1254), [GEOS PR #1412](https://github.com/libgeos/geos/pull/1412), and [wradlib fix f7662fb](https://github.com/wradlib/wradlib/commit/f7662fb84b27632d2455fffa25b2a894387e0471). ({pull}`819`) by {at}`kmuehlbauer`
+* FIX: {func}`wradlib.zr.z_to_r` and {func}`wradlib.zr.r_to_z` now accept arbitrary xarray dimensions and preserve their order and Dask chunks ({issue}`667`) by {at}`BylerTeard`
 
 ## Version 2.9.8
 
