@@ -20,6 +20,7 @@ You can install the latest {{wradlib}} release from PyPI via ``$ python -m pip i
 * ENH: publish prob_round with enhanced readability and tests ({pull}`812`) by {at}`egouden`
 * FIX: update expected polygon rings and compare intersections independently of GEOS-specific ring ordering. Normalize polygons before comparison. See [Shapely issue #1254](https://github.com/shapely/shapely/issues/1254), [GEOS PR #1412](https://github.com/libgeos/geos/pull/1412), and [wradlib fix f7662fb](https://github.com/wradlib/wradlib/commit/f7662fb84b27632d2455fffa25b2a894387e0471). ({pull}`819`) by {at}`kmuehlbauer`
 * FIX: shower index at the corners of cartesian grids in {func}`wradlib.zr.z_to_r_enhanced` ({pull}`816`) by {at}`rmz-oz`
+* FIX: {func}`wradlib.zr.z_to_r_enhanced` no longer returns zero rain next to missing data or for a shower index of 36.5 and above ({issue}`822`) by {at}`JRusak`
 
 ## Version 2.9.8
 
