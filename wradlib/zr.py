@@ -221,6 +221,12 @@ def z_to_r_enhanced(z, *, polar=True, shower=True):
     X-direction), the lower line would be diffy
     (DIFFerences in Y-direction) in the code below.
 
+    At the edges and next to missing data, the shower index is the mean of the
+    available differences. A pixel without any available neighbour has no shower
+    index (NaN) and is treated like a pixel with a shower index above 7.5.
+    For reflectivities of 36.5 dBZ and above, the shower index is not used and
+    is set to -1.
+
     Parameters
     ----------
     z : :class:`numpy:numpy.ndarray`
@@ -292,12 +298,16 @@ def z_to_r_enhanced(z, *, polar=True, shower=True):
     # get masks
     gt44 = z0_ > 44
     bt3644 = (z0_ >= 36.5) & (z0_ <= 44.0)
+    # From 36.5 dBZ on, the shower index is not used. These pixels get -1,
+    # so that none of the three shower index classes below matches them.
     si[bt3644] = -1.0
     si[gt44] = -1.0
     mn35 = (si > -1) & (si < 3.5)
     mn75l = (si >= 3.5) & (si <= 7.5)
-    # everything else, including pixels without any available neighbour
-    mn75h = ~(si <= 7.5)
+    # No upper limit: the shower index is a mean difference in dB and can
+    # exceed 36.5 even if the reflectivity is below 36.5 dBZ.
+    # NaN: no valid neighbour, so there is no shower index.
+    mn75h = (si > 7.5) | np.isnan(si)
 
     # calculate rainrates according DWD
     rr[mn75l] = z_to_r(z[mn75l], a=200.0, b=1.6)
@@ -355,6 +365,12 @@ def _z_to_r_enhanced_xarray(obj, **kwargs):
     then, the upper line of the sum would be diffx (DIFFerences in
     X-direction), the lower line would be diffy
     (DIFFerences in Y-direction) in the code below.
+
+    At the edges and next to missing data, the shower index is the mean of the
+    available differences. A pixel without any available neighbour has no shower
+    index (NaN) and is treated like a pixel with a shower index above 7.5.
+    For reflectivities of 36.5 dBZ and above, the shower index is not used and
+    is set to -1.
 
     Parameters
     ----------
