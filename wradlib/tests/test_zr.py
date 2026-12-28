@@ -7,8 +7,10 @@ from dataclasses import dataclass
 import numpy as np
 import pytest
 import xarray as xr
+from xradar.model import sweep_vars_mapping
 
 from wradlib import trafo, zr
+from wradlib.tests import requires_dask
 
 
 @pytest.fixture
@@ -74,6 +76,30 @@ def test_r_to_z_xarray(zr_data):
     out = arr.wrl.trafo.idecibel().wrl.zr.z_to_r().wrl.zr.r_to_z().wrl.trafo.decibel()
     wanted = zr_data.img[0][0]
     np.testing.assert_array_almost_equal(out[0][0].values, wanted)
+
+
+@pytest.mark.parametrize("fn, name", [(zr.z_to_r, "RATE"), (zr.r_to_z, "ZH")])
+@pytest.mark.parametrize("dims", [("time", "station"), ("range", "azimuth")])
+@pytest.mark.parametrize(
+    "lazy",
+    [False, pytest.param(True, marks=requires_dask)],
+    ids=["numpy", "dask"],
+)
+def test_zr_xarray_dimensions(fn, name, dims, lazy):
+    values = np.array([[0.0, 2.0, 8.0], [18.0, 32.0, np.nan]])
+    data = xr.DataArray(
+        values, dims=dims, coords={dims[0]: [1, 2], dims[1]: [10, 20, 30]}
+    )
+    expected = data.copy(data=fn(values, a=2.0, b=2.0))
+    expected.name = name
+    expected.attrs = sweep_vars_mapping[name]
+    if lazy:
+        data = data.chunk({dims[0]: 1})
+
+    result = fn(data, a=2.0, b=2.0)
+
+    assert result.chunks == data.chunks
+    xr.testing.assert_identical(result.compute(), expected)
 
 
 def test_z_to_r_enhanced(zr_data):

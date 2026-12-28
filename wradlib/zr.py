@@ -94,17 +94,7 @@ def _z_to_r_xarray(obj, **kwargs):
     output : :py:class:`xarray:xarray.DataArray`
         rainfall intensity in mm/h
     """
-    core_dims = obj.wrl.util.core_dims()
-
-    out = xr.apply_ufunc(
-        z_to_r,
-        obj,
-        input_core_dims=[core_dims[0]],
-        output_core_dims=[core_dims[1]],
-        kwargs=kwargs,
-        dask="parallelized",
-        dask_gufunc_kwargs=dict(allow_rechunk=True),
-    )
+    out = xr.apply_ufunc(z_to_r, obj, kwargs=kwargs, dask="parallelized")
     out.attrs = sweep_vars_mapping["RATE"]
     out.name = "RATE"
     return out
@@ -167,16 +157,7 @@ def _r_to_z_xarray(obj, **kwargs):
         reflectivity in mm**6/m**3
 
     """
-    core_dims = obj.wrl.util.core_dims()
-    out = xr.apply_ufunc(
-        r_to_z,
-        obj,
-        input_core_dims=[core_dims[0]],
-        output_core_dims=[core_dims[1]],
-        kwargs=kwargs,
-        dask="parallelized",
-        dask_gufunc_kwargs=dict(allow_rechunk=True),
-    )
+    out = xr.apply_ufunc(r_to_z, obj, kwargs=kwargs, dask="parallelized")
     out.attrs = sweep_vars_mapping["ZH"]
     out.name = "ZH"
     return out
