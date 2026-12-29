@@ -36,6 +36,7 @@ __doc__ = __doc__.format("\n   ".join(__all__))
 
 import datetime as dt
 import io
+import os
 import re
 
 import numpy as np
@@ -1131,7 +1132,7 @@ class _radolan_file:
         self._fill = fillmissing
         self._copy = copy
         if self.attrs["producttype"] == "ascii":
-            self._product = self.filename[0:2].upper()
+            self._product = os.path.basename(self.filename)[0:2].upper()
         self._ancillary = self._get_ancillary(requested=ancillary)
 
     @property
@@ -1226,8 +1227,12 @@ class _radolan_file:
         # handle ascii data
         if self.attrs["producttype"] == "ascii":
             # todo: check if flip is needed
-            self._data[self.product] = np.flip(np.genfromtxt(self.fp), axis=0)
+            data = np.flip(np.genfromtxt(self.fp), axis=0)
+            # flatten, since the masks are indices into the flat array
+            self._data[self.product] = data.ravel()
             self._process_data()
+            for _k, v in self._data.items():
+                self._data[_k] = v.reshape(self.shape)
             return
 
         # handle truncated data

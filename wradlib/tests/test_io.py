@@ -669,6 +669,34 @@ def test_get_radolan_filehandle():
     rw_fid.close()
 
 
+@pytest.fixture
+def radolan_ascii_file(tmp_path):
+    # first line in the file is the northernmost row
+    raw = np.array([[-1, 5, 12, -1], [0, -1, 7, 3], [21, 4, -1, 0]])
+    header = (
+        "ncols 4\nnrows 3\nxllcorner -523462\nyllcorner -4658645\n"
+        "cellsize 1000\nNODATA_value -1"
+    )
+    filename = tmp_path / "RW_20221015-0050.asc"
+    np.savetxt(filename, raw, fmt="%d", header=header, comments="")
+    return str(filename), raw[::-1]
+
+
+def test_read_radolan_composite_ascii(radolan_ascii_file):
+    filename, raw = radolan_ascii_file
+    data, attrs = io.radolan.read_radolan_composite(filename)
+    np.testing.assert_allclose(data, np.where(raw == -1, -1, raw * 0.1))
+    np.testing.assert_array_equal(attrs["nodatamask"], np.flatnonzero(raw == -1))
+
+
+def test_radolan_file_ascii(radolan_ascii_file):
+    filename, raw = radolan_ascii_file
+    with io.radolan._radolan_file(filename, ancillary=True) as radfile:
+        assert radfile.product == "RW"
+        np.testing.assert_array_equal(radfile.data["RW"], raw)
+        np.testing.assert_array_equal(radfile.data["nodatamask"], raw == -1)
+
+
 def test_read_radolan_header():
     rx_header = (
         b"RW030950100000814BY1620130VS 3SW   2.13.1PR E-01"
