@@ -9,8 +9,17 @@ You can install the latest {{wradlib}} release from PyPI via ``$ python -m pip i
 
 ## Dev
 
+**New features**
+
+* NEW: Steiner algorithm to identify convective precipitation ({pull}`813`) by {at}`egouden`
+
+**Bugfixes**
+
 * FIX: missing xhistogram as optional dependency ({pull}`807`) by {at}`egouden`
 * FIX: prob_round returns 0 for 0 and no longer modifies its input ({pull}`811`) by {at}`syahra712`
+* ENH: publish prob_round with enhanced readability and tests ({pull}`812`) by {at}`egouden`
+* FIX: update expected polygon rings and compare intersections independently of GEOS-specific ring ordering. Normalize polygons before comparison. See [Shapely issue #1254](https://github.com/shapely/shapely/issues/1254), [GEOS PR #1412](https://github.com/libgeos/geos/pull/1412), and [wradlib fix f7662fb](https://github.com/wradlib/wradlib/commit/f7662fb84b27632d2455fffa25b2a894387e0471). ({pull}`819`) by {at}`kmuehlbauer`
+* FIX: shower index at the corners of cartesian grids in {func}`wradlib.zr.z_to_r_enhanced` ({pull}`816`) by {at}`rmz-oz`
 
 ## Version 2.9.8
 
