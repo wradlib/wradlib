@@ -277,10 +277,10 @@ def z_to_r_enhanced(z, *, polar=True, shower=True):
         si[:, :, 1:-1] /= 12.0
     else:
         si[:, 1:-1, 1:-1] /= 12.0
-        si[:, :, 0] /= 7
-        si[:, :, -1] /= 7.0
-        si[:, 0, :] /= 7
-        si[:, -1, :] /= 7.0
+        si[:, 1:-1, [0, -1]] /= 7.0
+        si[:, [0, -1], 1:-1] /= 7.0
+        # corners only have 4 differences
+        si[:, [0, 0, -1, -1], [0, -1, 0, -1]] /= 4.0
 
     rr = np.zeros(z.shape)
     z0_ = z0[:, y_ymin:y_ymax, :]
