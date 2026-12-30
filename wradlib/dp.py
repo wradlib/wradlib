@@ -348,6 +348,7 @@ def _unfold_phi_vulpiani_xarray(obj, **kwargs):
         input_core_dims=[[dim0, "range"], [dim0, "range"]],
         output_core_dims=[[dim0, "range"]],
         dask="parallelized",
+        kwargs=kwargs,
         dask_gufunc_kwargs=dict(allow_rechunk=True),
     )
     out.attrs = sweep_vars_mapping["PHIDP"]

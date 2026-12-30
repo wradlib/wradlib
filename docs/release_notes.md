@@ -22,6 +22,7 @@ You can install the latest {{wradlib}} release from PyPI via ``$ python -m pip i
 * FIX: shower index at the corners of cartesian grids in {func}`wradlib.zr.z_to_r_enhanced` ({pull}`816`) by {at}`rmz-oz`
 * FIX: {func}`wradlib.qual.cum_beam_block_frac` no longer raises for beams that are all NaN ({issue}`817`, {pull}`818`) by {at}`prathameshfuke`
 * FIX: handle missing neighbours from distance_upper_bound in IDW ({pull}`815`) by {at}`chenyangsu`
+* FIX: forward `th` and `winlen` in the xarray {func}`wradlib.dp.unfold_phi_vulpiani` ({pull}`821`) by {at}`dylanpulver`
 
 ## Version 2.9.8
 
