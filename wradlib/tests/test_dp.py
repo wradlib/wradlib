@@ -316,6 +316,20 @@ def test_unfold_phi_vulpiani_xarray(gamic_swp):
     gamic_swp.wrl.dp.unfold_phi_vulpiani(phidp="PHIDP", kdp="KDP")
 
 
+@pytest.mark.parametrize("kwargs", [{}, dict(th=-10.0), dict(th=-10.0, winlen=2)])
+def test_unfold_phi_vulpiani_xarray_kwargs(kwargs):
+    phidp = np.array([[170.0, -170.0, -160.0, 190.0, 200.0, 210.0]])
+    kdp = np.array([[-15.0, 0.0, 0.0, 0.0, 0.0, 0.0]])
+    dims = ("azimuth", "range")
+    ds = xr.Dataset(
+        {"PHIDP": (dims, phidp.copy()), "KDP": (dims, kdp.copy())},
+        coords={"azimuth": [0.0], "range": np.arange(6) * 100.0 + 50.0},
+    )
+    expected = dp.unfold_phi_vulpiani(phidp.copy(), kdp.copy(), **kwargs)
+    out = dp.unfold_phi_vulpiani(ds, phidp="PHIDP", kdp="KDP", **kwargs)
+    np.testing.assert_array_equal(out.values, expected)
+
+
 @requires_xhistogram
 def test_system_phidp():
     phidp = xr.DataArray(
