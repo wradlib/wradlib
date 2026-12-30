@@ -1227,7 +1227,7 @@ class _radolan_file:
         # handle ascii data
         if self.attrs["producttype"] == "ascii":
             # todo: check if flip is needed
-            data = np.flip(np.genfromtxt(self.fp), axis=0)
+            data = np.flip(np.genfromtxt(self.fp, ndmin=2), axis=0)
             # flatten, since the masks are indices into the flat array
             self._data[self.product] = data.ravel()
             self._process_data()

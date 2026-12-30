@@ -697,6 +697,19 @@ def test_radolan_file_ascii(radolan_ascii_file):
         np.testing.assert_array_equal(radfile.data["nodatamask"], raw == -1)
 
 
+@pytest.mark.parametrize("raw", [[[1, -1, 3]], [[1], [-1], [3]], [[7]]])
+def test_radolan_file_ascii_single_row_or_column(tmp_path, raw):
+    raw = np.array(raw)
+    header = (
+        f"ncols {raw.shape[1]}\nnrows {raw.shape[0]}\nxllcorner 0\nyllcorner 0\n"
+        "cellsize 1000\nNODATA_value -1"
+    )
+    filename = tmp_path / "RW_20221015-0050.asc"
+    np.savetxt(filename, raw, fmt="%d", header=header, comments="")
+    with io.radolan._radolan_file(str(filename)) as radfile:
+        np.testing.assert_array_equal(radfile.data["RW"], raw[::-1])
+
+
 def test_read_radolan_header():
     rx_header = (
         b"RW030950100000814BY1620130VS 3SW   2.13.1PR E-01"
