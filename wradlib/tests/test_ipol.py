@@ -293,6 +293,47 @@ def test_Idw_1(ipol_data):
     assert np.allclose(res, np.array([3.0, 2.0, 2.8, 1.0]))
 
 
+@pytest.mark.parametrize("k", [1, 2])
+@pytest.mark.parametrize("remove_missing", [False, True])
+def test_idw_distance_upper_bound(k, remove_missing):
+    # source: 3 points along y=0; index 0 is NaN to ensure missing-neighbour
+    # sentinel indices do not pick up vals[0]
+    src = xr.Dataset(
+        {"v": ("p", [np.nan, 2.0, 3.0])},
+        coords={"x": ("p", [0.0, 1.0, 2.0]), "y": ("p", [0.0, 0.0, 0.0])},
+    )
+    # 2 x 2 target grid: (0, 0) coincides with x=0 (NaN), (10, 0) has x=2 at
+    # dist 8 and x=1 at dist 9, and y=10 points are outside bound 8.5
+    trg = xr.Dataset(coords={"x": [0.0, 10.0], "y": [0.0, 10.0]})
+
+    expected_origin = 2.0 if (k == 2 and remove_missing) else np.nan
+    expected = np.array([[expected_origin, 3.0], [np.nan, np.nan]])
+
+    actual = src.wrl.ipol.interpolate(
+        trg,
+        method="inverse_distance",
+        k=k,
+        remove_missing=remove_missing,
+        distance_upper_bound=8.5,
+    ).v.values
+    np.testing.assert_allclose(actual, expected, equal_nan=True)
+
+    # NumPy Idw with 2-D multi-dataset values and partial/full missing neighbours
+    src_xy = np.array([[0.0, 0.0], [1.0, 0.0], [2.0, 0.0]])
+    trg_xy = np.array([[0.0, 0.0], [10.0, 0.0], [0.0, 10.0]])
+    vals_2d = np.array([[np.nan, 10.0], [2.0, 20.0], [3.0, 30.0]])
+    ip = ipol.Idw(
+        src_xy,
+        trg_xy,
+        nnearest=k,
+        remove_missing=remove_missing,
+        query_kwargs={"distance_upper_bound": 8.5},
+    )
+    res_2d = ip(vals_2d)
+    expected_2d = np.array([[expected_origin, 10.0], [3.0, 30.0], [np.nan, np.nan]])
+    np.testing.assert_allclose(res_2d, expected_2d, equal_nan=True)
+
+
 def test_Linear_1(ipol_data):
     """testing the basic behaviour of the Linear class"""
     ip = ipol.Linear(ipol_data.src_lin, ipol_data.trg_lin)
