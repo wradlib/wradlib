@@ -236,6 +236,41 @@ def test_z_to_r_enhanced_cartesian():
     np.testing.assert_allclose(si[3, 3], 0.0)
 
 
+def test_z_to_r_enhanced_missing_neighbours():
+    # homogeneous 20 dBZ field with a missing pixel -> shower index 0
+    dbz = np.full((6, 6), 20.0)
+    dbz[2, 2] = np.nan
+    wanted = np.full((6, 6), zr.z_to_r(100.0, a=125.0, b=1.4))
+    wanted[2, 2] = np.nan
+    for polar in (True, False):
+        rr, si = zr.z_to_r_enhanced(trafo.idecibel(dbz), polar=polar)
+        np.testing.assert_allclose(rr, wanted)
+        np.testing.assert_allclose(si, np.where(np.isnan(dbz), np.nan, 0.0))
+
+    # [1, 2]: 3 of 12 differences missing, [1, 1]: 2 of 12 differences missing
+    dbz[1, 1] = 29.0
+    rr, si = zr.z_to_r_enhanced(trafo.idecibel(dbz), polar=True)
+    np.testing.assert_allclose(si[1, 2], 9.0 * 3 / 9)
+    np.testing.assert_allclose(si[1, 1], 9.0 * 4 / 10)
+
+    # no neighbour available at all
+    dbz = np.full((6, 6), np.nan)
+    dbz[2, 2] = 20.0
+    rr, si = zr.z_to_r_enhanced(trafo.idecibel(dbz), polar=True)
+    np.testing.assert_allclose(rr[2, 2], zr.z_to_r(100.0, a=320.0, b=1.4))
+    assert np.isnan(si).all()
+
+
+def test_z_to_r_enhanced_large_shower_index():
+    # pixels surrounded by "no echo", shower index is not limited to 36.5
+    dbz = np.full((6, 6), -32.5)
+    dbz[::2, ::2] = 30.0
+    dbz[1::2, 1::2] = 30.0
+    rr, si = zr.z_to_r_enhanced(trafo.idecibel(dbz), polar=True)
+    np.testing.assert_allclose(si, 62.5)
+    np.testing.assert_allclose(rr, zr.z_to_r(trafo.idecibel(dbz), a=320.0, b=1.4))
+
+
 def test_z_to_r_enhanced_xarray(zr_data):
     arr = zr_data.img_arr.copy(deep=True)
     res_rr, res_si = arr.wrl.trafo.idecibel().wrl.zr.z_to_r_enhanced(polar=True)

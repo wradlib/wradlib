@@ -221,6 +221,12 @@ def z_to_r_enhanced(z, *, polar=True, shower=True):
     X-direction), the lower line would be diffy
     (DIFFerences in Y-direction) in the code below.
 
+    At the edges and next to missing data, the shower index is the mean of the
+    available differences. A pixel without any available neighbour has no shower
+    index (NaN) and is treated like a pixel with a shower index above 7.5.
+    For reflectivities of 36.5 dBZ and above, the shower index is not used and
+    is set to -1.
+
     Parameters
     ----------
     z : :class:`numpy:numpy.ndarray`
@@ -262,25 +268,29 @@ def z_to_r_enhanced(z, *, polar=True, shower=True):
     diffy = np.abs(np.diff(z0, n=1, axis=-2))
     xkernel = np.ones((1, 3, 2))
     ykernel = np.ones((1, 2, 3))
-    resx = signal.convolve(diffx, xkernel, mode="full", method="direct")[
-        :, x_ymin:x_ymax, x_xmin:x_xmax
-    ]
-    resy = signal.convolve(diffy, ykernel, mode="full", method="direct")[
-        :, y_ymin:y_ymax, y_xmin:y_xmax
-    ]
-    si = resx + resy
 
-    # edge cases divide by 7, everything else divide by 12
-    if polar:
-        si[:, :, 0] /= 7.0
-        si[:, :, -1] /= 7.0
-        si[:, :, 1:-1] /= 12.0
-    else:
-        si[:, 1:-1, 1:-1] /= 12.0
-        si[:, 1:-1, [0, -1]] /= 7.0
-        si[:, [0, -1], 1:-1] /= 7.0
-        # corners only have 4 differences
-        si[:, [0, 0, -1, -1], [0, -1, 0, -1]] /= 4.0
+    def neighbour_sum(dx, dy):
+        resx = signal.convolve(dx, xkernel, mode="full", method="direct")[
+            :, x_ymin:x_ymax, x_xmin:x_xmax
+        ]
+        resy = signal.convolve(dy, ykernel, mode="full", method="direct")[
+            :, y_ymin:y_ymax, y_xmin:y_xmax
+        ]
+        return resx + resy
+
+    # mean over the available differences, 12 for inner pixels,
+    # less at the edges and next to missing data
+    count = neighbour_sum(
+        (~np.isnan(diffx)).astype(float), (~np.isnan(diffy)).astype(float)
+    )
+    count[count == 0] = np.nan
+    si = (
+        neighbour_sum(
+            np.where(np.isnan(diffx), 0.0, diffx), np.where(np.isnan(diffy), 0.0, diffy)
+        )
+        / count
+    )
+    si[np.isnan(z)] = np.nan
 
     rr = np.zeros(z.shape)
     z0_ = z0[:, y_ymin:y_ymax, :]
@@ -288,11 +298,16 @@ def z_to_r_enhanced(z, *, polar=True, shower=True):
     # get masks
     gt44 = z0_ > 44
     bt3644 = (z0_ >= 36.5) & (z0_ <= 44.0)
+    # From 36.5 dBZ on, the shower index is not used. These pixels get -1,
+    # so that none of the three shower index classes below matches them.
     si[bt3644] = -1.0
     si[gt44] = -1.0
-    mn75h = (si > 7.5) & (si < 36.5)
     mn35 = (si > -1) & (si < 3.5)
     mn75l = (si >= 3.5) & (si <= 7.5)
+    # No upper limit: the shower index is a mean difference in dB and can
+    # exceed 36.5 even if the reflectivity is below 36.5 dBZ.
+    # NaN: no valid neighbour, so there is no shower index.
+    mn75h = (si > 7.5) | np.isnan(si)
 
     # calculate rainrates according DWD
     rr[mn75l] = z_to_r(z[mn75l], a=200.0, b=1.6)
@@ -350,6 +365,12 @@ def _z_to_r_enhanced_xarray(obj, **kwargs):
     then, the upper line of the sum would be diffx (DIFFerences in
     X-direction), the lower line would be diffy
     (DIFFerences in Y-direction) in the code below.
+
+    At the edges and next to missing data, the shower index is the mean of the
+    available differences. A pixel without any available neighbour has no shower
+    index (NaN) and is treated like a pixel with a shower index above 7.5.
+    For reflectivities of 36.5 dBZ and above, the shower index is not used and
+    is set to -1.
 
     Parameters
     ----------
