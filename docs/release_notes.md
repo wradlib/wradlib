@@ -24,7 +24,7 @@ You can install the latest {{wradlib}} release from PyPI via ``$ python -m pip i
 * FIX: handle missing neighbours from distance_upper_bound in IDW ({pull}`815`) by {at}`chenyangsu`
 * FIX: forward `th` and `winlen` in the xarray {func}`wradlib.dp.unfold_phi_vulpiani` ({pull}`821`) by {at}`dylanpulver`
 * FIX: {func}`wradlib.zr.z_to_r_enhanced` no longer returns zero rain next to missing data or for a shower index of 36.5 and above ({issue}`822`, {pull}`823`) by {at}`JRusak`
-* FIX: {func}`wradlib.atten.specific_attenuation_zphi` no longer raises `KeyError` and {func}`wradlib.dp.delta_phidp` no longer drops gates for gate lengths like 74.948 m ({pull}`NNN`) by {at}`conorbronsdon`
+* FIX: {func}`wradlib.atten.specific_attenuation_zphi` no longer raises `KeyError` and {func}`wradlib.dp.delta_phidp` no longer drops gates for gate lengths like 74.948 m ({pull}`827`) by {at}`conorbronsdon`
 
 ## Version 2.9.8
 
