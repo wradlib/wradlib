@@ -270,6 +270,27 @@ def test_specific_attenuation_depends_on_phidp(simple_phidp_dbz):
     assert np.allclose(out1.values, out2.values)
 
 
+@pytest.mark.parametrize("gate_length", [74.948, 224.84])
+def test_specific_attenuation_fractional_gate_length(simple_phidp_dbz, gate_length):
+    phidp, dbz = simple_phidp_dbz
+    phidp[:7] = np.nan
+    rng = gate_length * (np.arange(200) + 0.5)
+
+    expected = atten.specific_attenuation_zphi(
+        phidp, dbz, alpha=0.3, b=0.6, rng=19.5 * 100.0
+    )
+    out = atten.specific_attenuation_zphi(
+        phidp.assign_coords(range=rng),
+        dbz.assign_coords(range=rng),
+        alpha=0.3,
+        b=0.6,
+        rng=19.5 * gate_length,
+    )
+
+    # path integrated attenuation does not depend on the gate length
+    np.testing.assert_allclose(out * gate_length, expected * 100.0)
+
+
 def test_specific_attenuation_data():
     fname = wradlib_data.DATASETS.fetch("hdf5/2014-08-10--182000.ppi.mvol")
     with xr.open_dataset(fname, engine="gamic", group="sweep_0") as swp:

@@ -509,6 +509,41 @@ def test_delta_phidp_finds_first_and_last_densest_windows():
     assert out["center_span"].item() == 4
 
 
+@pytest.mark.parametrize("dtype", ["f4", "f8"])
+@pytest.mark.parametrize("gate_length", [74.948, 100.0, 224.84, 999.3])
+def test_delta_phidp_window_edges_on_gates(gate_length, dtype):
+    nbins, window = 60, 10
+    rng = (gate_length * (np.arange(nbins) + 0.5)).astype(dtype)
+    # one ray for every possible window position
+    offsets = np.arange(nbins - window + 1)
+    data = np.full((offsets.size, nbins), np.nan)
+    for ray, offset in enumerate(offsets):
+        data[ray, offset : offset + window] = np.arange(window)
+    phi = xr.DataArray(data, coords={"range": rng}, dims=("azimuth", "range"))
+
+    out = dp.delta_phidp(phi, rng=(window - 0.5) * gate_length)
+
+    np.testing.assert_array_equal(out["first_idx"], offsets)
+    np.testing.assert_array_equal(out["start_range"], rng[offsets])
+    np.testing.assert_array_equal(out["stop_range"], rng[offsets + window - 1])
+    # all gates of the window contribute to the median
+    np.testing.assert_array_equal(out["first"], (window - 1) / 2)
+    np.testing.assert_array_equal(out["last"], (window - 1) / 2)
+
+
+def test_delta_phidp_min_periods_partial_window():
+    phi = make_phi()
+    phi[:] = np.nan
+    phi[1] = 3.0
+
+    out = dp.delta_phidp(phi, rng=5.0, min_periods=1)
+
+    # window is only partially covered by data and starts in front of the first gate
+    assert out["first_idx"].item() == -3
+    assert out["start_range"].item() == -3
+    assert out["first"].item() == 3
+
+
 def test_delta_phidp():
     fname = wradlib_data.DATASETS.fetch("hdf5/2014-08-10--182000.ppi.mvol")
     with xr.open_dataset(fname, engine="gamic", group="sweep_0") as swp:
