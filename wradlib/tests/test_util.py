@@ -481,6 +481,28 @@ def texture_data():
     yield TestTexture
 
 
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {},
+        dict(winlen=3),
+        dict(winlen=5, method="cov"),
+        dict(winlen=5, method="finite_difference_vulpiani", pad_mode="edge"),
+        dict(winlen=5, skipna=True, min_periods=2),
+    ],
+)
+def test_derivate_xarray_kwargs(kwargs):
+    data = np.array([[0.0, 1.0, 4.0, 9.0, np.nan, 25.0, 36.0, 49.0, 64.0]])
+    da = xr.DataArray(
+        data.copy(),
+        dims=("azimuth", "range"),
+        coords={"azimuth": [0.0], "range": np.arange(9) * 100.0 + 50.0},
+    )
+    expected = util.derivate(data.copy(), **kwargs)
+    out = util.derivate(da, **kwargs)
+    np.testing.assert_array_equal(out.values, expected)
+
+
 def test_texture(texture_data):
     tex = util.texture(texture_data.img)
     np.testing.assert_array_equal(tex[1:4, 1:4], texture_data.pixel)
