@@ -24,6 +24,7 @@ You can install the latest {{wradlib}} release from PyPI via ``$ python -m pip i
 * FIX: handle missing neighbours from distance_upper_bound in IDW ({pull}`815`) by {at}`chenyangsu`
 * FIX: forward `th` and `winlen` in the xarray {func}`wradlib.dp.unfold_phi_vulpiani` ({pull}`821`) by {at}`dylanpulver`
 * FIX: {func}`wradlib.zr.z_to_r_enhanced` no longer returns zero rain next to missing data or for a shower index of 36.5 and above ({issue}`822`, {pull}`823`) by {at}`JRusak`
+* FIX: use both grid spacings in the xarray {func}`wradlib.util.filter_window_cartesian`, and support descending `y` ({pull}`828`) by {at}`vinayakgarg20`
 
 ## Version 2.9.8
 
