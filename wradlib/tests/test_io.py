@@ -1211,6 +1211,27 @@ def test_open_radolan_dataset_pc():
     assert data.PG.shape == (460, 460)
 
 
+def test_open_radolan_dataset_ascii(tmp_path):
+    # first line in the file is the northernmost row
+    raw = np.full((900, 900), -1)
+    raw[0, :4] = [5, 12, -1, 0]
+    raw[-1, -2:] = [21, 4]
+    header = (
+        "ncols 900\nnrows 900\nxllcorner -523462\nyllcorner -4658645\n"
+        "cellsize 1000\nNODATA_value -1"
+    )
+    filename = tmp_path / "RW_20221015-0050.asc"
+    np.savetxt(filename, raw, fmt="%d", header=header, comments="")
+    raw = raw[::-1]
+
+    with io.radolan.open_radolan_dataset(str(filename), ancillary=True) as data:
+        assert data.sizes == {"x": 900, "y": 900, "time": 1}
+        assert data.time.values == np.datetime64("2022-10-15T00:50:00")
+        assert data.RW.dims == ("y", "x")
+        np.testing.assert_allclose(data.RW, np.where(raw == -1, np.nan, raw * 0.1))
+        np.testing.assert_array_equal(data.nodatamask, raw == -1)
+
+
 def test_open_radolan_as_groups():
     filename = "radolan/hdf5/raa01-rw_10000-latest-dwd---bin.hdf5"
     rw_file = get_wradlib_data_file(filename)
