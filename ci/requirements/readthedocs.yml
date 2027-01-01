@@ -20,7 +20,7 @@ dependencies:
   - lat_lon_parser
   - libgdal-hdf5
   - libgdal-netcdf
-  - linkify-it-py
+  - linkify-it-py<3
   - matplotlib-base
   - myst-nb
   - nbconvert
@@ -55,7 +55,7 @@ dependencies:
   - sphinx-book-theme>=1.0
   - tqdm
   - wradlib_data
-  - xarray >=2026.4.0
-  - xradar >=0.13.0
+  - xarray>=2026.4.0
+  - xradar>=0.13.0
   - xhistogram
   - xmltodict
