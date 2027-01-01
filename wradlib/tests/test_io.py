@@ -669,6 +669,47 @@ def test_get_radolan_filehandle():
     rw_fid.close()
 
 
+@pytest.fixture
+def radolan_ascii_file(tmp_path):
+    # first line in the file is the northernmost row
+    raw = np.array([[-1, 5, 12, -1], [0, -1, 7, 3], [21, 4, -1, 0]])
+    header = (
+        "ncols 4\nnrows 3\nxllcorner -523462\nyllcorner -4658645\n"
+        "cellsize 1000\nNODATA_value -1"
+    )
+    filename = tmp_path / "RW_20221015-0050.asc"
+    np.savetxt(filename, raw, fmt="%d", header=header, comments="")
+    return str(filename), raw[::-1]
+
+
+def test_read_radolan_composite_ascii(radolan_ascii_file):
+    filename, raw = radolan_ascii_file
+    data, attrs = io.radolan.read_radolan_composite(filename)
+    np.testing.assert_allclose(data, np.where(raw == -1, -1, raw * 0.1))
+    np.testing.assert_array_equal(attrs["nodatamask"], np.flatnonzero(raw == -1))
+
+
+def test_radolan_file_ascii(radolan_ascii_file):
+    filename, raw = radolan_ascii_file
+    with io.radolan._radolan_file(filename, ancillary=True) as radfile:
+        assert radfile.product == "RW"
+        np.testing.assert_array_equal(radfile.data["RW"], raw)
+        np.testing.assert_array_equal(radfile.data["nodatamask"], raw == -1)
+
+
+@pytest.mark.parametrize("raw", [[[1, -1, 3]], [[1], [-1], [3]], [[7]]])
+def test_radolan_file_ascii_single_row_or_column(tmp_path, raw):
+    raw = np.array(raw)
+    header = (
+        f"ncols {raw.shape[1]}\nnrows {raw.shape[0]}\nxllcorner 0\nyllcorner 0\n"
+        "cellsize 1000\nNODATA_value -1"
+    )
+    filename = tmp_path / "RW_20221015-0050.asc"
+    np.savetxt(filename, raw, fmt="%d", header=header, comments="")
+    with io.radolan._radolan_file(str(filename)) as radfile:
+        np.testing.assert_array_equal(radfile.data["RW"], raw[::-1])
+
+
 def test_read_radolan_header():
     rx_header = (
         b"RW030950100000814BY1620130VS 3SW   2.13.1PR E-01"
@@ -1168,6 +1209,27 @@ def test_open_radolan_dataset_pc():
     pc_file = get_wradlib_data_file(filename)
     data = io.radolan.open_radolan_dataset(pc_file)
     assert data.PG.shape == (460, 460)
+
+
+def test_open_radolan_dataset_ascii(tmp_path):
+    # first line in the file is the northernmost row
+    raw = np.full((900, 900), -1)
+    raw[0, :4] = [5, 12, -1, 0]
+    raw[-1, -2:] = [21, 4]
+    header = (
+        "ncols 900\nnrows 900\nxllcorner -523462\nyllcorner -4658645\n"
+        "cellsize 1000\nNODATA_value -1"
+    )
+    filename = tmp_path / "RW_20221015-0050.asc"
+    np.savetxt(filename, raw, fmt="%d", header=header, comments="")
+    raw = raw[::-1]
+
+    with io.radolan.open_radolan_dataset(str(filename), ancillary=True) as data:
+        assert data.sizes == {"x": 900, "y": 900, "time": 1}
+        assert data.time.values == np.datetime64("2022-10-15T00:50:00")
+        assert data.RW.dims == ("y", "x")
+        np.testing.assert_allclose(data.RW, np.where(raw == -1, np.nan, raw * 0.1))
+        np.testing.assert_array_equal(data.nodatamask, raw == -1)
 
 
 def test_open_radolan_as_groups():

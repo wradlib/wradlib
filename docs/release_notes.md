@@ -25,6 +25,7 @@ You can install the latest {{wradlib}} release from PyPI via ``$ python -m pip i
 * FIX: forward `th` and `winlen` in the xarray {func}`wradlib.dp.unfold_phi_vulpiani` ({pull}`821`) by {at}`dylanpulver`
 * FIX: {func}`wradlib.zr.z_to_r_enhanced` no longer returns zero rain next to missing data or for a shower index of 36.5 and above ({issue}`822`, {pull}`823`) by {at}`JRusak`
 * FIX: forward the keyword arguments in the xarray {func}`wradlib.util.derivate` ({pull}`829`) by {at}`dylanpulver`
+* FIX: no-data mask and product name of RADOLAN ASCII files in {func}`wradlib.io.radolan.read_radolan_composite` and {func}`wradlib.io.radolan.open_radolan_dataset` ({pull}`826`) by {at}`AsadullahMaliyawala`
 * FIX: forward interpolator keyword arguments and `call_kwargs` in the xarray {func}`wradlib.comp.togrid` ({pull}`831`) by {at}`dylanpulver`
 * FIX: use both grid spacings in the xarray {func}`wradlib.util.filter_window_cartesian`, and support descending `y` ({pull}`828`) by {at}`vinayakgarg20`
 
