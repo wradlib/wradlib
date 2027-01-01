@@ -159,10 +159,10 @@ def _togrid_xarray(obj, trg, *args, **kwargs):
     obj_stacked = obj_to_grid.stack(npoints_pol=(dim0, "range")).reset_coords(drop=True)
 
     def wrapper(obj, xy, grid_xy, **kwargs):
-        radius = kwargs.get("radius")
-        center = kwargs.get("center")
-        ipol = kwargs.get("interpol")
-        out = togrid(xy, grid_xy, radius, center, obj, ipol)
+        radius = kwargs.pop("radius")
+        center = kwargs.pop("center")
+        ipol = kwargs.pop("interpol")
+        out = togrid(xy, grid_xy, radius, center, obj, ipol, **kwargs)
         return out
 
     out = xr.apply_ufunc(
