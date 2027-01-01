@@ -1083,6 +1083,7 @@ lanczos-low-noise-differentiators/>`_.
         input_core_dims=[[dim0, "range"]],
         output_core_dims=[[dim0, "range"]],
         dask="parallelized",
+        kwargs=kwargs,
         dask_gufunc_kwargs=dict(allow_rechunk=True),
     )
     out.attrs = obj.attrs
