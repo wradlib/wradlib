@@ -356,6 +356,23 @@ def test_filter_window_cartesian(udata):
     )
 
 
+@pytest.mark.parametrize("descending", [False, True])
+def test_filter_window_cartesian_xarray_scale(descending):
+    # y spacing 1000 m, x spacing 250 m
+    img = np.zeros((9, 9))
+    img[4, 4] = 1.0
+    y = np.arange(9) * 1000.0
+    if descending:
+        y = y[::-1]
+    da = xr.DataArray(img, dims=("y", "x"), coords={"y": y, "x": np.arange(9) * 250.0})
+    out = da.wrl.util.filter_window_cartesian(wsize=1000.0, fun="maximum")
+    expected = util.filter_window_cartesian(
+        img, 1000.0, "maximum", np.array([1000.0, 250.0])
+    )
+    assert expected.sum() == 4
+    np.testing.assert_array_equal(out.values, expected)
+
+
 @pytest.fixture
 def bb_data():
     @dataclass(init=False, repr=False, eq=False)

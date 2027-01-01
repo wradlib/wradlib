@@ -73,6 +73,52 @@ def test_togrid(comp_data):
     )
 
 
+@pytest.mark.parametrize(
+    "interpol, kwargs",
+    [
+        (ipol.Idw, dict(nnearest=1)),
+        (ipol.Idw, dict(nnearest=8, p=1.0)),
+        (ipol.Nearest, dict(call_kwargs=dict(maxdist=300.0))),
+    ],
+)
+def test_togrid_xarray_kwargs(interpol, kwargs):
+    azimuth = np.arange(0, 360, 10.0)
+    rng = np.arange(50, 5000, 500.0)
+    data = np.random.default_rng(0).random((azimuth.size, rng.size))
+    az, r = np.meshgrid(np.deg2rad(azimuth), rng, indexing="ij")
+    x = r * np.sin(az)
+    y = r * np.cos(az)
+    sweep = xr.DataArray(
+        data,
+        dims=("azimuth", "range"),
+        coords=dict(
+            azimuth=azimuth,
+            range=rng,
+            x=(("azimuth", "range"), x),
+            y=(("azimuth", "range"), y),
+        ),
+        name="DBZH",
+    )
+    grid = np.linspace(-4000, 4000, 21)
+    trg = xr.Dataset(coords=dict(x=grid, y=grid))
+    grid_y, grid_x = np.meshgrid(grid, grid, indexing="ij")
+    center = (y.mean(), x.mean())
+
+    expected = comp.togrid(
+        np.stack([y.ravel(), x.ravel()], axis=-1),
+        np.stack([grid_y.ravel(), grid_x.ravel()], axis=-1),
+        rng.max(),
+        np.array(center),
+        data.ravel(),
+        interpol,
+        **{k: dict(v) if isinstance(v, dict) else v for k, v in kwargs.items()},
+    ).reshape(grid.size, grid.size)
+    out = sweep.wrl.comp.togrid(
+        trg, radius=rng.max(), center=center, interpol=interpol, **kwargs
+    )
+    np.testing.assert_allclose(out.values, expected)
+
+
 @pytest.mark.parametrize("quality_dtype", [np.int32, np.float64])
 @pytest.mark.parametrize("shape", [(7,), (1, 7)])
 def test_compose_ko_missing_radar_data(quality_dtype, shape):

@@ -447,9 +447,10 @@ def filter_window_cartesian(img, wsize, fun, scale, **kwargs):
 def _filter_window_cartesian_xarray(obj, **kwargs):
     core_dims = obj.wrl.util.core_dims()
 
-    ydiff = obj.y.diff("y")[0]
-    xdiff = obj.x.diff("x")[0]
-    kwargs.setdefault("scale", np.array(ydiff, xdiff))
+    # absolute values, because `y` is descending for north-up rasters
+    ydiff = np.abs(obj.y.diff("y").values[0])
+    xdiff = np.abs(obj.x.diff("x").values[0])
+    kwargs.setdefault("scale", np.array([ydiff, xdiff]))
 
     def wrapper(img, **kwargs):
         wsize = kwargs.pop("wsize")
