@@ -374,12 +374,14 @@ class AdjustBase(ipol.IpolBase):
         for i in ix:
             # Pass all valid pairs except ONE which you pass as target
             ix_adjust = np.setdiff1d(ix, [i])
-            estatobs[i] = self.__call__(
-                obs,
-                raws_directly_at_obs[i],
-                self.obs_coords[i].reshape((1, -1)),
-                rawatobs,
-                ix_adjust,
+            estatobs[i] = np.squeeze(
+                self.__call__(
+                    obs,
+                    raws_directly_at_obs[i],
+                    targets=self.obs_coords[i].reshape((1, -1)),
+                    rawatobs=rawatobs,
+                    ix=ix_adjust,
+                )
             )
         return obs, estatobs
 
