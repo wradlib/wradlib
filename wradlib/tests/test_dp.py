@@ -526,13 +526,16 @@ def test_delta_phidp_window_edges_on_gates(gate_length, dtype):
     np.testing.assert_array_equal(out["first_idx"], offsets)
     np.testing.assert_array_equal(out["start_range"], rng[offsets])
     np.testing.assert_array_equal(out["stop_range"], rng[offsets + window - 1])
+    assert out["start_range"].dtype == out["stop_range"].dtype == dtype
     # all gates of the window contribute to the median
     np.testing.assert_array_equal(out["first"], (window - 1) / 2)
     np.testing.assert_array_equal(out["last"], (window - 1) / 2)
 
 
-def test_delta_phidp_min_periods_partial_window():
+@pytest.mark.parametrize("dtype", ["f4", "f8"])
+def test_delta_phidp_min_periods_partial_window(dtype):
     phi = make_phi()
+    phi = phi.assign_coords(range=phi.range.astype(dtype))
     phi[:] = np.nan
     phi[1] = 3.0
 
@@ -542,6 +545,8 @@ def test_delta_phidp_min_periods_partial_window():
     assert out["first_idx"].item() == -3
     assert out["start_range"].item() == -3
     assert out["first"].item() == 3
+    assert out["start_range"].dtype == dtype
+    assert out["stop_range"].dtype == dtype
 
 
 def test_delta_phidp():
