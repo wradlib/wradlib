@@ -107,6 +107,69 @@ def test_histo_cut():
     np.testing.assert_array_equal(clutterx.values, clutter)
 
 
+def _synthetic_moments(shape=(36, 10)):
+    rng = np.random.default_rng(0)
+    return {
+        "zdr": rng.normal(size=shape),
+        "rho": rng.uniform(0.8, 1.0, size=shape),
+        "phi": rng.normal(size=shape) * 20,
+        "dop": rng.normal(size=shape),
+        "map": rng.integers(0, 2, size=shape).astype(float),
+        "dr": rng.normal(size=shape) - 15,
+        "cpa": rng.uniform(size=shape),
+    }
+
+
+@pytest.mark.parametrize("name", ["zdr", "rho", "phi", "dop", "map", "dr", "cpa"])
+def test_classify_echo_fuzzy_missing_moment(name):
+    moments = _synthetic_moments()
+    # a missing moment is the same as a moment which has no valid data
+    all_nan = {**moments, name: np.full((36, 10), np.nan)}
+    prob, mask = classify.classify_echo_fuzzy(all_nan)
+
+    missing = {**moments, name: None}
+    given = dict(missing)
+    res_prob, res_mask = classify.classify_echo_fuzzy(missing)
+    np.testing.assert_array_equal(res_prob, prob)
+    np.testing.assert_array_equal(res_mask, mask)
+    # the input is not modified
+    assert missing.keys() == given.keys()
+    assert all(missing[k] is given[k] for k in given)
+
+    ds = xr.Dataset(
+        {k: (["azimuth", "range"], v) for k, v in moments.items() if k != name}
+    )
+    mapping = {k: None if k == name else k for k in moments}
+    probx, maskx = ds.wrl.classify.classify_echo_fuzzy(mapping)
+    np.testing.assert_array_equal(probx.values, prob)
+    np.testing.assert_array_equal(maskx.values, mask)
+
+
+@pytest.mark.parametrize("static", [["map"], ["rho"], ["zdr", "phi", "dop"]])
+def test_classify_echo_fuzzy_broadcast(static):
+    sweeps = [_synthetic_moments(), _synthetic_moments()]
+    sweeps[1] = {k: v if k in static else v[::-1].copy() for k, v in sweeps[1].items()}
+    for sweep in sweeps:
+        # all moments but the map are missing in this bin
+        for name in ["zdr", "rho", "phi", "dop", "dr", "cpa"]:
+            sweep[name][3, 3] = np.nan
+    expected = [classify.classify_echo_fuzzy(sweep) for sweep in sweeps]
+
+    moments = {
+        k: v if k in static else np.stack([sweep[k] for sweep in sweeps])
+        for k, v in sweeps[0].items()
+    }
+    prob, mask = classify.classify_echo_fuzzy(moments)
+    np.testing.assert_array_equal(prob, np.stack([p for p, _ in expected]))
+    np.testing.assert_array_equal(mask, np.stack([m for _, m in expected]))
+
+    dims = ["time", "azimuth", "range"]
+    ds = xr.Dataset({k: (dims[-v.ndim :], v) for k, v in moments.items()})
+    probx, maskx = ds.wrl.classify.classify_echo_fuzzy({k: k for k in moments})
+    np.testing.assert_array_equal(probx.transpose(*dims).values, prob)
+    np.testing.assert_array_equal(maskx.transpose(*dims).values, mask)
+
+
 @pytest.fixture()
 def fuzzy_data():
     rhofile = get_wradlib_data_file("netcdf/TAG-20120801" "-140046-02-R.nc")
