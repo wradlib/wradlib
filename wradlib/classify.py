@@ -620,7 +620,8 @@ def classify_echo_fuzzy(dat, *, weights=None, trpz=None):
         dictionary of arrays.
         Contains the data of the decision variables. The shapes of the arrays
         should be (..., number of beams, number of gates) and the shapes need
-        to be identical or be broadcastable.
+        to be identical or be broadcastable. Use None for a decision variable
+        which is not available.
     weights : dict
         dictionary of floats.
         Defines the weights of the decision variables. Default is:
@@ -721,8 +722,9 @@ def classify_echo_fuzzy(dat, *, weights=None, trpz=None):
             "Argument `trpz` must be a dictionary " f"with keywords {*tkeys,}."
         )
 
-    # copy rho to rho2
-    dat["rho2"] = dat["rho"].copy()
+    # do not modify the dictionary of the caller, use rho for rho2
+    dat = dict(dat)
+    dat["rho2"] = dat["rho"]
 
     shape = None
     for key in dkeys:
@@ -738,6 +740,12 @@ def classify_echo_fuzzy(dat, *, weights=None, trpz=None):
         else:
             util.warn(f"Missing decision variable: {key}", UserWarning)
 
+    # Replace missing data by NaN
+    dummy = np.zeros(shape) * np.nan
+    for key in dat.keys():
+        if dat[key] is None:
+            dat[key] = dummy
+
     # If all dual-pol moments are NaN, can we assume that and echo is
     # non-meteorological?
     # Successively identify those bins where all moments are NaN
@@ -745,15 +753,9 @@ def classify_echo_fuzzy(dat, *, weights=None, trpz=None):
     nan_mask = np.isnan(dat["rho"])
     for mom in nmom[1:]:
         try:
-            nan_mask &= np.isnan(dat[mom])
+            nan_mask = nan_mask & np.isnan(dat[mom])
         except KeyError:
             pass
-
-    # Replace missing data by NaN
-    dummy = np.zeros(shape) * np.nan
-    for key in dat.keys():
-        if dat[key] is None:
-            dat[key] = dummy
 
     # membership in meteorological class for each variable
     qres = {}
@@ -786,7 +788,10 @@ def classify_echo_fuzzy(dat, *, weights=None, trpz=None):
         qsum.append(np.nan_to_num(qres[key]) * wres[key])
         wsum.append(wres[key])
 
-    q = np.array(qsum).sum(axis=0) / np.array(wsum).sum(axis=0)
+    # the builtin sum broadcasts arrays of different shapes
+    q = sum(qsum) / sum(wsum)
+    if nan_mask.shape != q.shape:
+        nan_mask = np.broadcast_to(nan_mask, q.shape).copy()
 
     return q, nan_mask
 
@@ -824,7 +829,8 @@ def _classify_echo_fuzzy_xarray(obj, dat, **kwargs):
     ----------
     obj : :py:class:`xarray:xarray.Dataset`
     dat : dict
-        Mapping of moment names.
+        Mapping of moment names. Use None for a mandatory decision variable which is
+        not available.
 
     Keyword Arguments
     -----------------
@@ -867,21 +873,23 @@ def _classify_echo_fuzzy_xarray(obj, dat, **kwargs):
     :func:`~wradlib.dp.depolarization` - depolarization ratio
     """
 
-    def _classify_echo_fuzzy_wrapper(*args, mom=None, **kwargs):
+    def _classify_echo_fuzzy_wrapper(*args, mom=None, missing=(), **kwargs):
         dat = {name: value for name, value in zip(mom, args, strict=True)}
+        dat.update(dict.fromkeys(missing))
         return classify_echo_fuzzy(dat, **kwargs)
 
     # all moments that are not derived automatically
     mom_all = ("zdr", "rho", "phi", "dop", "map", "dr", "cpa")
     # available moments
-    mom = [m for m in mom_all if m in dat]
+    mom = [m for m in mom_all if dat.get(m) is not None]
     args = [obj[dat[m]] for m in mom]
     kwargs["mom"] = mom
+    kwargs["missing"] = [m for m in mom_all if m in dat and dat[m] is None]
     core_dims = args[0].wrl.util.core_dims()
     prob, mask = xr.apply_ufunc(
         _classify_echo_fuzzy_wrapper,
         *args,
-        input_core_dims=[core_dims[0]] * len(dat),
+        input_core_dims=[core_dims[0]] * len(args),
         output_core_dims=[core_dims[0]] * 2,
         dask="parallelized",
         kwargs=kwargs,
