@@ -28,6 +28,7 @@ You can install the latest {{wradlib}} release from PyPI via ``$ python -m pip i
 * FIX: no-data mask and product name of RADOLAN ASCII files in {func}`wradlib.io.radolan.read_radolan_composite` and {func}`wradlib.io.radolan.open_radolan_dataset` ({pull}`826`) by {at}`AsadullahMaliyawala`
 * FIX: forward interpolator keyword arguments and `call_kwargs` in the xarray {func}`wradlib.comp.togrid` ({pull}`831`) by {at}`dylanpulver`
 * FIX: use both grid spacings in the xarray {func}`wradlib.util.filter_window_cartesian`, and support descending `y` ({pull}`828`) by {at}`vinayakgarg20`
+* FIX: {func}`wradlib.atten.specific_attenuation_zphi` no longer raises `KeyError` and {func}`wradlib.dp.delta_phidp` no longer drops gates for gate lengths like 74.948 m ({pull}`827`) by {at}`conorbronsdon`
 * FIX: {func}`wradlib.classify.histo_cut` no longer raises for data with missing values, {func}`wradlib.classify.classify_echo_fuzzy` no longer raises for missing moments and for moments with different, but broadcastable shapes ({pull}`832`) by {at}`AsadullahMaliyawala`
 
 **Maintenance**

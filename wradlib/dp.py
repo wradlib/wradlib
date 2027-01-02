@@ -1411,11 +1411,18 @@ def delta_phidp(phidp, rng, **kwargs):
         skipna=True
     )
 
+    # left window edges, taken from the range coordinate. Calculating them as
+    # "right edge - center_span" misses the gate centers by rounding errors.
+    left_edge = phidp.range.shift(range=N - 1).fillna(phidp.range - center_span)
+    phib_sum_left = phib_sum.assign_coords(
+        range=("range", left_edge.values, phidp.range.attrs)
+    )
+
     # first densest window
     window_end = phib_sum.idxmax(dim="range")
     window_end_idx = phib_sum.argmax(dim="range")
 
-    start_range = window_end - center_span
+    start_range = phib_sum_left.idxmax(dim="range")
     start_range_idx = window_end_idx - (N - 1)
 
     first = phidp.where(
@@ -1427,9 +1434,10 @@ def delta_phidp(phidp, rng, **kwargs):
 
     stop_range = rev.idxmax(dim="range")
     stop_range_idx = phib_sum.sizes["range"] - rev.argmax(dim="range") - 1
+    last_start_range = phib_sum_left[..., ::-1].idxmax(dim="range")
 
     last = phidp.where(
-        (phidp.range >= stop_range - center_span) & (phidp.range <= stop_range)
+        (phidp.range >= last_start_range) & (phidp.range <= stop_range)
     ).median("range", skipna=True)
 
     return xr.Dataset(
