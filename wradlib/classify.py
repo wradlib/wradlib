@@ -446,8 +446,9 @@ def histo_cut(obj, *, upper_frequency=0.01, lower_frequency=0.01):
     -------
     output : :py:class:`numpy:numpy.ndarray`
         uint8 array with pixels identified as clutter set to 1 and shadings set to 2.
-        Remaining pixels set to 0. Users strictly relying on a boolean mask might have
-        to explicitely cast to boolean (adding `.astype(np.bool)` on the return).
+        Remaining pixels, including missing values (NaN), set to 0. Users strictly
+        relying on a boolean mask might have to explicitely cast to boolean (adding
+        `.astype(np.bool)` on the return).
 
     Examples
     --------
@@ -456,9 +457,14 @@ def histo_cut(obj, *, upper_frequency=0.01, lower_frequency=0.01):
 
     prec_accum = np.array(obj)
 
+    # missing values are neither clutter nor shading
+    valid = np.isfinite(prec_accum)
+    if not valid.any():
+        return np.zeros(prec_accum.shape, dtype=np.uint8)
+
     # initialization of data bounds for clutter and shade definition
     lower_bound = 0
-    upper_bound = prec_accum.max()
+    upper_bound = prec_accum[valid].max()
 
     # predefinitions for the first iteration
     lower_bound_before = -51
@@ -548,8 +554,9 @@ def _histo_cut_xarray(obj, **kwargs):
     -------
     output : :py:class:`xarray:xarray.DataArray`
         uint8 array with pixels identified as clutter set to 1 and shadings set to 2.
-        Remaining pixels set to 0. Users strictly relying on a boolean mask might have
-        to explicitely cast to boolean (adding `.astype(np.bool)` on the return).
+        Remaining pixels, including missing values (NaN), set to 0. Users strictly
+        relying on a boolean mask might have to explicitely cast to boolean (adding
+        `.astype(np.bool)` on the return).
 
     Examples
     --------

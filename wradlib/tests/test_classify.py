@@ -107,6 +107,36 @@ def test_histo_cut():
     np.testing.assert_array_equal(clutterx.values, clutter)
 
 
+def _rain_accumulation():
+    rain = np.random.default_rng(0).gamma(20, 40, (360, 100))
+    rain[10, 10] = 1e4
+    rain[20:22] = 1.0
+    return rain
+
+
+def test_histo_cut_missing_values():
+    rain = _rain_accumulation()
+    # missing bins must give the same result as if they were not there
+    expected = np.zeros((360, 110), dtype=np.uint8)
+    expected[:, :100] = classify.histo_cut(rain)
+    assert expected[10, 10] == 1
+    assert np.all(expected[20:22, :100] == 2)
+
+    with_nan = np.full((360, 110), np.nan)
+    with_nan[:, :100] = rain
+    np.testing.assert_array_equal(classify.histo_cut(with_nan), expected)
+
+    da = georef.create_xarray_dataarray(
+        with_nan, r=np.arange(110) * 1000.0 + 500, phi=np.arange(360) + 0.5
+    )
+    np.testing.assert_array_equal(da.wrl.classify.histo_cut().values, expected)
+
+
+def test_histo_cut_only_missing_values():
+    mask = classify.histo_cut(np.full((36, 10), np.nan))
+    np.testing.assert_array_equal(mask, np.zeros((36, 10), dtype=np.uint8))
+
+
 @pytest.fixture()
 def fuzzy_data():
     rhofile = get_wradlib_data_file("netcdf/TAG-20120801" "-140046-02-R.nc")
